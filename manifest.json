@@ -1,6 +1,6 @@
 {
-	"id": "obsidian-mail-plugin",
-	"name": "Mail Plugin",
+	"id": "mail",
+	"name": "Mail",
 	"version": "1.0.0",
 	"minAppVersion": "0.15.0",
 	"description": "Export notes as HTML emails. Opens your default email client with the note content converted to HTML.",
