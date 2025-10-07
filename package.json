@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-mail-plugin",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "Export Obsidian notes as HTML emails",
 	"main": "main.js",
 	"scripts": {
