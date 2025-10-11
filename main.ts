@@ -104,8 +104,8 @@ export default class EmailPlugin extends Plugin {
 			if (!src || src.startsWith('data:') || src.startsWith('http')) continue;
 
 			try {
-				// Resolve relative path
-				const imagePath = normalizePath(path.join(sourceFolder, src));
+				// Resolve relative path using Obsidian's path format (forward slashes)
+				const imagePath = normalizePath(sourceFolder ? `${sourceFolder}/${src}` : src);
 				const imageFile = vault.getAbstractFileByPath(imagePath);
 
 				if (imageFile && imageFile instanceof TFile) {
