@@ -1,4 +1,4 @@
-import { App, Plugin, PluginSettingTab, Setting, Notice, MarkdownRenderer, TFile, Component } from 'obsidian';
+import { App, Plugin, PluginSettingTab, Setting, Notice, MarkdownRenderer, TFile, Component, normalizePath } from 'obsidian';
 const { shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -105,7 +105,7 @@ export default class EmailPlugin extends Plugin {
 
 			try {
 				// Resolve relative path
-				const imagePath = path.join(sourceFolder, src).replace(/\\/g, '/');
+				const imagePath = normalizePath(path.join(sourceFolder, src));
 				const imageFile = vault.getAbstractFileByPath(imagePath);
 
 				if (imageFile && imageFile instanceof TFile) {
@@ -242,7 +242,7 @@ export default class EmailPlugin extends Plugin {
 				if (line.length <= 76) return line;
 				const chunks = [];
 				for (let i = 0; i < line.length; i += 75) {
-					chunks.push(line.substr(i, 75) + '=');
+					chunks.push(line.substring(i, i + 75) + '=');
 				}
 				return chunks.join('\r\n');
 			})
