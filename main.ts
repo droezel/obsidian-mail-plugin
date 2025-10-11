@@ -97,16 +97,50 @@ export default class EmailPlugin extends Plugin {
 	private async embedImages(htmlElement: HTMLElement, sourcePath: string): Promise<void> {
 		const images = htmlElement.querySelectorAll('img');
 		const vault = this.app.vault;
-		const sourceFolder = sourcePath.substring(0, sourcePath.lastIndexOf('/'));
+		const vaultPath = (vault.adapter as any).basePath;
 
 		for (const img of Array.from(images)) {
-			const src = img.getAttribute('src');
-			if (!src || src.startsWith('data:') || src.startsWith('http')) continue;
+			let src = img.getAttribute('src');
+			if (!src || src.startsWith('data:')) continue;
 
 			try {
-				// Resolve relative path - path.join then normalize for cross-platform
-				const imagePath = normalizePath(path.join(sourceFolder, src));
-				const imageFile = vault.getAbstractFileByPath(imagePath);
+				let imageFile: TFile | null = null;
+
+				// Handle app:// protocol URLs (Obsidian's internal format)
+				if (src.startsWith('app://')) {
+					// Extract: app://vault-id/C:/path/to/vault/Daily%20Notes/attachments/file.png?timestamp
+					// Remove query string and decode
+					const urlWithoutQuery = src.split('?')[0];
+					const match = urlWithoutQuery.match(/app:\/\/[^\/]+\/(.+)/);
+
+					if (match) {
+						let fullPath = decodeURIComponent(match[1]);
+
+						// Convert absolute path to vault-relative path
+						// fullPath is like: C:/Users/.../Vault/Daily Notes/attachments/file.png
+						// vaultPath is like: C:\Users\...\Vault
+						const normalizedVaultPath = vaultPath.replace(/\\/g, '/');
+						const normalizedFullPath = fullPath.replace(/\\/g, '/');
+
+						if (normalizedFullPath.startsWith(normalizedVaultPath)) {
+							// Remove vault base path to get relative path
+							let relativePath = normalizedFullPath.substring(normalizedVaultPath.length);
+							if (relativePath.startsWith('/')) relativePath = relativePath.substring(1);
+
+							imageFile = vault.getAbstractFileByPath(relativePath) as TFile;
+						}
+					}
+				}
+				// Handle relative paths
+				else if (!src.startsWith('http')) {
+					const sourceFolder = sourcePath.substring(0, sourcePath.lastIndexOf('/'));
+					const imagePath = normalizePath(path.join(sourceFolder, src));
+					imageFile = vault.getAbstractFileByPath(imagePath) as TFile;
+				}
+				// Skip external URLs
+				else {
+					continue;
+				}
 
 				if (imageFile && imageFile instanceof TFile) {
 					const arrayBuffer = await vault.readBinary(imageFile);
