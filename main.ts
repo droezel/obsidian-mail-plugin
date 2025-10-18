@@ -1,4 +1,4 @@
-import { App, Plugin, PluginSettingTab, Setting, Notice, MarkdownRenderer, TFile, Component, normalizePath } from 'obsidian';
+import { App, Plugin, PluginSettingTab, Setting, Notice, MarkdownRenderer, TFile, Component, normalizePath, DataAdapter } from 'obsidian';
 const { shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -7,6 +7,10 @@ const os = require('os');
 interface EmailPluginSettings {
 	defaultFrom: string;
 	includeFrontmatter: boolean;
+}
+
+interface FileSystemAdapter extends DataAdapter {
+	basePath: string;
 }
 
 const DEFAULT_SETTINGS: EmailPluginSettings = {
@@ -61,7 +65,8 @@ export default class EmailPlugin extends Plugin {
 			await this.embedImages(htmlElement, activeFile.path);
 
 			// Create styled HTML
-			const styledHtml = this.wrapWithStyles(htmlElement.innerHTML);
+			const serializer = new XMLSerializer();
+			const styledHtml = this.wrapWithStyles(serializer.serializeToString(htmlElement));
 
 			// Create EML
 			const emlPath = await this.createEML(
@@ -97,7 +102,7 @@ export default class EmailPlugin extends Plugin {
 	private async embedImages(htmlElement: HTMLElement, sourcePath: string): Promise<void> {
 		const images = htmlElement.querySelectorAll('img');
 		const vault = this.app.vault;
-		const vaultPath = (vault.adapter as any).basePath;
+		const vaultPath = (vault.adapter as FileSystemAdapter).basePath;
 
 		for (const img of Array.from(images)) {
 			let src = img.getAttribute('src');
@@ -127,7 +132,10 @@ export default class EmailPlugin extends Plugin {
 							let relativePath = normalizedFullPath.substring(normalizedVaultPath.length);
 							if (relativePath.startsWith('/')) relativePath = relativePath.substring(1);
 
-							imageFile = vault.getAbstractFileByPath(relativePath) as TFile;
+							const abstractFile = vault.getAbstractFileByPath(relativePath);
+							if (abstractFile instanceof TFile) {
+								imageFile = abstractFile;
+							}
 						}
 					}
 				}
@@ -135,7 +143,10 @@ export default class EmailPlugin extends Plugin {
 				else if (!src.startsWith('http')) {
 					const sourceFolder = sourcePath.substring(0, sourcePath.lastIndexOf('/'));
 					const imagePath = normalizePath(path.join(sourceFolder, src));
-					imageFile = vault.getAbstractFileByPath(imagePath) as TFile;
+					const abstractFile = vault.getAbstractFileByPath(imagePath);
+					if (abstractFile instanceof TFile) {
+						imageFile = abstractFile;
+					}
 				}
 				// Skip external URLs
 				else {
